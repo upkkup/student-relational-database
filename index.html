@@ -1,1 +1,203 @@
- [PLACEHOLDER] 
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Student Relational Database Model</title>
+<style>
+:root{--bg:#f4f7fb;--card:#fff;--ink:#172033;--muted:#64748b;--line:#dce4ef;--accent:#3156c9;--soft:#eaf0ff;--good:#087443;--bad:#b42318}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+header{background:#172b55;color:#fff;padding:25px max(18px,calc((100% - 1120px)/2))}
+header h1{margin:0;font-size:clamp(23px,4vw,32px)}header p{margin:5px 0 0;color:#d5def3}
+main{max-width:1120px;margin:22px auto;padding:0 16px 50px}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}.tab,button{border:1px solid var(--line);border-radius:9px;padding:9px 13px;background:#fff;color:var(--ink);cursor:pointer;font:inherit}.tab.active{background:var(--soft);border-color:var(--accent);color:var(--accent);font-weight:700}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}button.danger{color:var(--bad)}button:focus,input:focus,select:focus{outline:2px solid #8aa6ff;outline-offset:1px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px}.stats{margin-bottom:15px}.stat,.card{background:var(--card);border:1px solid var(--line);border-radius:13px;padding:16px}.stat strong{display:block;font-size:26px}.muted{color:var(--muted);font-size:13px}
+section{display:none}section.active{display:block}.stack{display:grid;gap:14px}.row{display:flex;gap:9px;align-items:center;flex-wrap:wrap;justify-content:space-between}
+h2{font-size:19px;margin:0 0 10px}h3{font-size:16px;margin:0 0 8px}.schema{background:#f1f5fb;border:1px solid var(--line);border-radius:9px;padding:12px;font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+.tablewrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;font-size:13px;white-space:nowrap;background:#fff}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line)}th{background:#f1f5f9;color:#475569}tr:last-child td{border-bottom:0}
+form .fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:11px}label{display:block;font-size:13px;color:var(--muted)}input,select{display:block;width:100%;margin-top:4px;padding:10px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.hidden{display:none!important}.formula{font-family:ui-monospace,monospace;background:#f1f5f9;border:1px solid var(--line);padding:12px;border-radius:9px;overflow-wrap:anywhere}
+.notice{padding:11px;border:1px solid var(--line);border-radius:9px;background:#f8fafc;margin-top:8px}.ok{color:var(--good)}.error{color:var(--bad)}.footer{margin-top:20px;color:var(--muted);font-size:12px}
+@media(max-width:600px){header{padding:20px 16px}.tab{font-size:13px;padding:8px 10px}.card{padding:13px}}
+</style>
+</head>
+<body>
+<header><h1>Student Relational Database Model</h1><p>Interactive learning application · Offline-ready · No external libraries</p></header>
+<main>
+<div class="grid stats">
+ <div class="stat"><span class="muted">Students</span><strong id="studentCount">5</strong></div>
+ <div class="stat"><span class="muted">Departments</span><strong>3</strong></div>
+ <div class="stat"><span class="muted">Integrity rules</span><strong>5</strong></div>
+</div>
+<nav class="tabs" aria-label="Application sections">
+ <button class="tab active" data-tab="structure">1. Data structure</button>
+ <button class="tab" data-tab="operations">2. Data operations</button>
+ <button class="tab" data-tab="constraints">3. Integrity constraints</button>
+ <button class="tab" data-tab="theory">4. Algebra & calculus</button>
+</nav>
+<section id="structure" class="active stack">
+ <div class="card"><h2>Relational schema</h2><div class="schema">STUDENT(<b>Student_ID</b>, Name, Age, Dept_ID, Email)<br>DEPARTMENT(<b>Dept_ID</b>, Dept_Name)</div><p class="muted">PK = Primary key · FK = Foreign key · STUDENT.Dept_ID references DEPARTMENT.Dept_ID</p></div>
+ <div class="card">
+  <div class="row"><h2>STUDENT relation</h2><button class="primary" id="addStudent">+ Add student</button></div>
+  <form id="studentForm" class="hidden">
+   <div class="fields">
+    <label>Student ID<input id="sid" required></label><label>Name<input id="sname" required></label>
+    <label>Age<input id="sage" type="number" min="16" max="100" required></label>
+    <label>Department<select id="sdept" required></select></label>
+    <label>Email<input id="semail" type="email" required></label>
+   </div><div class="actions"><button class="primary" type="submit">Save student</button><button type="button" id="cancelForm">Cancel</button></div><p id="formMessage" aria-live="polite"></p>
+  </form>
+  <div class="tablewrap"><table><thead><tr><th>Student_ID (PK)</th><th>Name</th><th>Age</th><th>Dept_ID (FK)</th><th>Email</th><th>Actions</th></tr></thead><tbody id="studentRows"></tbody></table></div>
+  <p class="muted">Degree: <b>5 attributes</b> · Cardinality: <b id="cardinality">5 tuples</b></p>
+ </div>
+ <div class="card"><h2>DEPARTMENT relation</h2><div class="tablewrap"><table><thead><tr><th>Dept_ID (PK)</th><th>Dept_Name</th></tr></thead><tbody id="departmentRows"></tbody></table></div></div>
+</section>
+<section id="operations" class="stack">
+ <div class="card"><h2>Relational algebra operations</h2><p class="muted">Choose an operation, configure it and execute it on the current data.</p>
+  <div class="actions" id="opButtons">
+   <button class="active" data-op="selection">σ Selection</button><button data-op="projection">π Projection</button><button data-op="join">⋈ Join</button><button data-op="union">∪ Union</button><button data-op="difference">− Difference</button><button data-op="product">× Cartesian product</button>
+  </div>
+  <div id="opControls" class="actions"></div><div class="formula" id="opFormula">σ Age &gt; 22 (STUDENT)</div>
+  <div class="actions"><button class="primary" id="executeOp">Execute operation</button></div>
+ </div>
+ <div class="card"><div class="row"><h2>Query result</h2><span class="muted" id="resultCount">0 rows</span></div><div id="opResult" class="muted">Run an operation to see its result.</div></div>
+</section>
+<section id="constraints" class="stack">
+ <div class="card"><h2>Relational integrity constraints</h2>
+  <div class="notice"><b>1. Domain constraint</b><p class="muted">Age must be an integer from 16 to 100. Required fields must contain valid values.</p></div>
+  <div class="notice"><b>2. Key constraint</b><p class="muted">Student_ID must uniquely identify every student.</p></div>
+  <div class="notice"><b>3. Entity integrity</b><p class="muted">A primary key cannot be NULL.</p></div>
+  <div class="notice"><b>4. Referential integrity</b><p class="muted">Every non-NULL Dept_ID in STUDENT must exist in DEPARTMENT.</p></div>
+  <div class="notice"><b>5. Unique email constraint</b><p class="muted">Each student email address must be unique.</p></div>
+ </div>
+ <div class="card"><h2>Test constraints</h2><form id="testForm"><div class="fields">
+  <label>Student ID<input id="tid"></label><label>Name<input id="tname"></label><label>Age<input id="tage" type="number"></label><label>Department<select id="tdept"></select></label><label>Email<input id="temail" type="email"></label>
+ </div><div class="actions"><button class="primary" type="submit">Validate record</button></div></form><div id="validationResult" aria-live="polite"></div></div>
+</section>
+<section id="theory" class="stack">
+ <div class="card"><h2>Relational algebra</h2><p class="muted">Procedural query language: describes how to retrieve data.</p><div class="formula">π Name ( σ Age &gt; 22 ( STUDENT ) )</div><p class="muted">First select rows where Age &gt; 22, then project the Name attribute.</p><button class="primary" id="runAlgebra">Run example</button><div id="algebraResult"></div></div>
+ <div class="card"><h2>Tuple relational calculus (TRC)</h2><p class="muted">Non-procedural query language using tuple variables.</p><div class="formula">{ t | STUDENT(t) ∧ t.Age &gt; 22 }</div><p class="muted">Returns student tuples whose age is greater than 22.</p><button class="primary" id="runTRC">Run TRC example</button><div id="trcResult"></div></div>
+ <div class="card"><h2>Domain relational calculus (DRC)</h2><p class="muted">Non-procedural query language using domain (attribute) variables.</p><div class="formula">{ &lt;n&gt; | ∃i,a,d,e ( STUDENT(i,n,a,d,e) ∧ a &gt; 22 ) }</div><p class="muted">Returns names of students whose age is greater than 22.</p><button class="primary" id="runDRC">Run DRC example</button><div id="drcResult"></div></div>
+ <div class="card"><h2>Relational algebra vs calculus</h2><div class="tablewrap"><table><thead><tr><th>Feature</th><th>Algebra</th><th>Calculus</th></tr></thead><tbody><tr><td>Type</td><td>Procedural</td><td>Non-procedural</td></tr><tr><td>Focus</td><td>How to retrieve</td><td>What to retrieve</td></tr><tr><td>Foundation</td><td>Set theory</td><td>Predicate logic</td></tr><tr><td>Forms</td><td>Operators</td><td>TRC and DRC</td></tr></tbody></table></div></div>
+</section>
+<div class="card row"><div><b>Data controls</b><div class="muted">Data is saved in this browser on this device.</div></div><div class="actions"><button id="exportCsv">Export CSV</button><button id="resetData">Reset sample data</button></div></div>
+<p class="footer">Offline-ready static application. No account, server, external API or third-party library required. Browser storage is local to this device.</p>
+</main>
+<script>
+(()=> {
+'use strict';
+const $=id=>document.getElementById(id);
+const departments=[{id:'10',name:'Medicine'},{id:'20',name:'Cardiology'},{id:'30',name:'Surgery'}];
+const seed=[
+{id:'101',name:'Ahmed',age:22,dept:'10',email:'ahmed@example.com'},
+{id:'102',name:'Ali',age:24,dept:'20',email:'ali@example.com'},
+{id:'103',name:'Sara',age:23,dept:'30',email:'sara@example.com'},
+{id:'104',name:'Omar',age:21,dept:'10',email:'omar@example.com'},
+{id:'105',name:'Mona',age:26,dept:'20',email:'mona@example.com'}
+];
+let students=load(),editingId=null,currentOp='selection';
+function load(){try{const v=JSON.parse(localStorage.getItem('student-relational-db-v1'));return Array.isArray(v)?v:seed.map(x=>({...x}));}catch{return seed.map(x=>({...x}));}}
+function persist(){try{localStorage.setItem('student-relational-db-v1',JSON.stringify(students));}catch{}}
+function esc(v){return String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function deptName(id){return departments.find(d=>d.id===String(id))?.name||'Unknown';}
+function renderTable(headers,records){
+ const safe=Array.isArray(records)?records:[];
+ const rows=safe.map(rec=>Array.isArray(rec)?rec:(rec&&typeof rec==='object'?headers.map(h=>({Student_ID:rec.id,Name:rec.name,Age:rec.age,Dept_ID:rec.dept,Email:rec.email,Department:deptName(rec.dept)}[h]??'')):headers.map(()=>'')));
+ return `<div class="tablewrap"><table><thead><tr>${headers.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.length?rows.map(row=>`<tr>${row.map(x=>`<td>${esc(x)}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${headers.length}">No records found.</td></tr>`}</tbody></table></div>`;
+}
+function render(){
+ $('studentCount').textContent=students.length;$('cardinality').textContent=students.length+' tuples';
+ $('studentRows').innerHTML=students.map(s=>`<tr><td>${esc(s.id)}</td><td>${esc(s.name)}</td><td>${s.age}</td><td>${esc(s.dept)}</td><td>${esc(s.email)}</td><td><button data-edit="${esc(s.id)}">Edit</button> <button class="danger" data-delete="${esc(s.id)}">Delete</button></td></tr>`).join('');
+ $('departmentRows').innerHTML=departments.map(d=>`<tr><td>${d.id}</td><td>${d.name}</td></tr>`).join('');
+ const options=departments.map(d=>`<option value="${d.id}">${d.id} – ${d.name}</option>`).join('');
+ $('sdept').innerHTML=options;$('tdept').innerHTML='<option value="">Select department</option>'+options;
+}
+function validate(s,except=null){
+ const e=[];
+ if(!s.id)e.push('Student_ID is required (entity integrity).');
+ if(!s.name)e.push('Name is required.');
+ if(!Number.isInteger(s.age)||s.age<16||s.age>100)e.push('Age must be an integer from 16 to 100 (domain constraint).');
+ if(!departments.some(d=>d.id===s.dept))e.push('Dept_ID must reference an existing department (referential integrity).');
+ if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s.email))e.push('Enter a valid email.');
+ if(students.some(x=>x.id===s.id&&x.id!==except))e.push('Student_ID must be unique (key constraint).');
+ if(students.some(x=>x.email.toLowerCase()===s.email.toLowerCase()&&x.id!==except))e.push('Email must be unique.');
+ return e;
+}
+function openStudentForm(s=null){
+ editingId=s?.id||null;$('studentForm').classList.remove('hidden');
+ $('sid').value=s?.id||'';$('sid').disabled=!!s;$('sname').value=s?.name||'';
+ $('sage').value=s?.age??'';$('sdept').value=s?.dept||'10';$('semail').value=s?.email||'';
+ $('formMessage').textContent='';
+}
+$('addStudent').onclick=()=>openStudentForm();
+$('cancelForm').onclick=()=>{$('studentForm').classList.add('hidden');editingId=null;};
+$('studentForm').onsubmit=e=>{
+ e.preventDefault();
+ const s={id:$('sid').value.trim(),name:$('sname').value.trim(),age:Number($('sage').value),dept:$('sdept').value,email:$('semail').value.trim()};
+ const errors=validate(s,editingId);
+ if(errors.length){$('formMessage').className='error';$('formMessage').textContent=errors.join(' ');return;}
+ if(editingId)students=students.map(x=>x.id===editingId?s:x);else students.push(s);
+ persist();render();$('studentForm').classList.add('hidden');editingId=null;
+};
+$('studentRows').onclick=e=>{
+ const edit=e.target.closest('[data-edit]'),del=e.target.closest('[data-delete]');
+ if(edit)openStudentForm(students.find(s=>s.id===edit.dataset.edit));
+ if(del&&confirm('Delete this student?')){students=students.filter(s=>s.id!==del.dataset.delete);persist();render();}
+};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===b));
+ document.querySelectorAll('main section').forEach(s=>s.classList.toggle('active',s.id===b.dataset.tab));
+});
+function setupOperation(){
+ const c=$('opControls');
+ if(currentOp==='selection')c.innerHTML='<label>Attribute <select id="opField"><option value="age">Age</option><option value="name">Name</option><option value="dept">Dept_ID</option></select></label><label>Operator <select id="opCmp"><option value="gt">&gt;</option><option value="eq">=</option><option value="lt">&lt;</option></select></label><label>Value <input id="opValue" placeholder="e.g. 22"></label>';
+ if(currentOp==='projection')c.innerHTML='<label>Attributes <select id="opProjection"><option value="id">Student_ID</option><option value="name">Name</option><option value="age">Age</option><option value="dept">Dept_ID</option><option value="email">Email</option><option value="name,age">Name, Age</option></select></label>';
+ if(currentOp==='join')c.innerHTML='<p class="muted">Join STUDENT and DEPARTMENT using the matching Dept_ID.</p>';
+ if(currentOp==='union'||currentOp==='difference')c.innerHTML='<label>Second relation <select id="opSecond"><option value="older">STUDENT_AGE_ABOVE_22</option><option value="cardio">STUDENT_CARDIOLOGY</option></select></label>';
+ if(currentOp==='product')c.innerHTML='<p class="muted">Every student is paired with every department.</p>';
+ $('opFormula').textContent={selection:'σ condition (STUDENT)',projection:'π attributes (STUDENT)',join:'STUDENT ⋈ DEPARTMENT',union:'R ∪ S',difference:'R − S',product:'STUDENT × DEPARTMENT'}[currentOp];
+}
+document.querySelectorAll('[data-op]').forEach(b=>b.onclick=()=>{currentOp=b.dataset.op;document.querySelectorAll('[data-op]').forEach(x=>x.classList.toggle('active',x===b));setupOperation();});
+$('executeOp').onclick=()=>{
+ let headers=['Student_ID','Name','Age','Dept_ID','Email'],records=[];
+ if(currentOp==='selection'){
+ const f=$('opField').value,cmp=$('opCmp').value,v=$('opValue').value.trim();
+ if(!v){$('opResult').textContent='Enter a condition value.';return;}
+ records=students.filter(s=>{const a=s[f],b=f==='age'?Number(v):v;return cmp==='gt'?a>b:cmp==='lt'?a<b:String(a).toLowerCase()===String(b).toLowerCase();});
+ $('opFormula').textContent=`σ ${f} ${cmp==='gt'?'>':cmp==='lt'?'<':'='} ${v} (STUDENT)`;
+ }else if(currentOp==='projection'){
+ const fs=$('opProjection').value.split(',');headers=fs.map(f=>({id:'Student_ID',name:'Name',age:'Age',dept:'Dept_ID',email:'Email'}[f]));
+ const seen=new Set();records=students.map(s=>fs.map(f=>s[f])).filter(row=>{const k=JSON.stringify(row);if(seen.has(k))return false;seen.add(k);return true;});
+ }else if(currentOp==='join'){
+ headers=['Student_ID','Name','Age','Dept_ID','Email','Department'];
+ records=students.map(s=>[s.id,s.name,s.age,s.dept,s.email,deptName(s.dept)]);
+ }else if(currentOp==='product'){
+ headers=['Student_ID','Name','Student_Dept','Department_ID','Dept_Name'];
+ records=students.flatMap(s=>departments.map(d=>[s.id,s.name,s.dept,d.id,d.name]));
+ }else{
+ const a=students.filter(s=>s.age>22),b=$('opSecond').value==='older'?students.filter(s=>s.age>22):students.filter(s=>s.dept==='20');
+ const bIds=new Set(b.map(s=>s.id));
+ records=currentOp==='union'?[...new Map([...a,...b].map(s=>[s.id,s])).values()]:a.filter(s=>!bIds.has(s.id));
+ }
+ $('opResult').innerHTML=renderTable(headers,records);$('resultCount').textContent=records.length+' rows';
+};
+const older=()=>students.filter(s=>s.age>22);
+$('runAlgebra').onclick=()=>$('algebraResult').innerHTML=renderTable(['Name'],older().map(s=>[s.name]));
+$('runTRC').onclick=()=>$('trcResult').innerHTML=renderTable(['Student_ID','Name','Age','Dept_ID','Email'],older());
+$('runDRC').onclick=()=>$('drcResult').innerHTML=renderTable(['Name'],older().map(s=>[s.name]));
+$('testForm').onsubmit=e=>{
+ e.preventDefault();const s={id:$('tid').value.trim(),name:$('tname').value.trim(),age:Number($('tage').value),dept:$('tdept').value,email:$('temail').value.trim()};
+ const errors=validate(s);
+ $('validationResult').innerHTML=errors.length?'<div class="notice error"><b>Constraint violations</b><ul>'+errors.map(x=>`<li>${esc(x)}</li>`).join('')+'</ul></div>':'<div class="notice ok"><b>✓ All constraints passed.</b> The record is valid.</div>';
+};
+$('resetData').onclick=()=>{if(confirm('Restore the original sample data?')){students=seed.map(x=>({...x}));persist();render();}};
+$('exportCsv').onclick=()=>{
+ const lines=[['Student_ID','Name','Age','Dept_ID','Email'],...students.map(s=>[s.id,s.name,s.age,s.dept,s.email])];
+ const csv=lines.map(row=>row.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}));a.download='students.csv';a.click();URL.revokeObjectURL(a.href);
+};
+render();setupOperation();
+})();
+</script>
+</body></html>
